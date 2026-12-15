@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ila fixed deposit calculator</title>
+<meta name="claude:search" content="A calculator for ila Bank Bahrain fixed deposits in BHD. Enter the amount, deposit date and months to maturity to see the interest, total payout and maturity date. The rate table is editable so it can follow the bank's current rates. Also known as a term deposit or savings interest calculator.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: inputs left, result right (stacked on phones), editable rate table full width below. */
+:root {
+  --bg: #f3f6f7;
+  --surface: #ffffff;
+  --fg: #0f2a31;
+  --muted: #5a7279;
+  --line: #d5e0e3;
+  --accent: #0b6e7a;
+  --accent-soft: #dcf0f2;
+  --accent-fg: #ffffff;
+  --warn: #9a5b00;
+  --warn-soft: #fbefd5;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-head: "Space Grotesk", "Inter", system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0b171a; --surface: #12242a; --fg: #e4f0f2; --muted: #92aab0; --line: #234048;
+    --accent: #4cc3d1; --accent-soft: #15383f; --accent-fg: #06191d; --warn: #f0b95a; --warn-soft: #3a2e14;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0b171a; --surface: #12242a; --fg: #e4f0f2; --muted: #92aab0; --line: #234048;
+  --accent: #4cc3d1; --accent-soft: #15383f; --accent-fg: #06191d; --warn: #f0b95a; --warn-soft: #3a2e14;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.5;
+  padding-block: 28px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 920px; margin: 0 auto; display: grid; gap: 20px; }
+h1 { font-family: var(--font-head); font-weight: 600; font-size: clamp(1.5rem, 4vw, 2rem); margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
+.sub { color: var(--muted); margin: 4px 0 0; max-width: 60ch; }
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 720px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 20px; min-width: 0; }
+.panel h2 { font-family: var(--font-head); font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 0 0 14px; }
+.fields { display: grid; gap: 14px; }
+.row2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+@media (max-width: 420px) { .row2 { grid-template-columns: minmax(0, 1fr); } }
+label { display: grid; gap: 5px; font-size: 0.85rem; font-weight: 500; min-width: 0; }
+input, select {
+  font: inherit; font-size: 1rem; color: var(--fg); background: var(--bg); border: 1px solid var(--line);
+  border-radius: 6px; padding: 9px 10px; width: 100%; min-width: 0; font-variant-numeric: tabular-nums;
+}
+input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.hint { font-size: 0.8rem; color: var(--muted); font-weight: 400; }
+.hint.warn { color: var(--warn); }
+.result { background: var(--accent-soft); border-color: transparent; }
+.big-label { font-size: 0.85rem; color: var(--muted); margin: 0; }
+.big { font-family: var(--font-head); font-weight: 600; font-size: clamp(2rem, 7vw, 2.75rem); line-height: 1.1; margin: 2px 0 0; font-variant-numeric: tabular-nums; color: var(--accent); }
+.big small { font-size: 0.45em; font-weight: 500; color: var(--muted); margin-left: 4px; }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 18px 0 0; padding-top: 16px; border-top: 1px solid var(--line); }
+dt { color: var(--muted); font-size: 0.9rem; }
+dd { margin: 0; text-align: right; font-weight: 500; font-variant-numeric: tabular-nums; }
+.notice { margin-top: 14px; padding: 8px 10px; border-radius: 6px; background: var(--warn-soft); color: var(--warn); font-size: 0.85rem; }
+.notice[hidden] { display: none; }
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; min-width: 520px; font-variant-numeric: tabular-nums; }
+th, td { padding: 8px 8px; text-align: right; border-bottom: 1px solid var(--line); }
+th:first-child, td:first-child { text-align: left; }
+th { font-size: 0.78rem; font-weight: 600; color: var(--muted); }
+td input { text-align: right; padding: 6px 8px; width: 88px; }
+td.active input { border-color: var(--accent); background: var(--accent-soft); }
+.tablefoot { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-top: 14px; }
+button { font: inherit; font-size: 0.85rem; font-weight: 500; color: var(--accent); background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 7px 12px; cursor: pointer; }
+button:hover { border-color: var(--accent); }
+.src { font-size: 0.8rem; color: var(--muted); margin: 0; max-width: 62ch; }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; }
+button.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+button:disabled { opacity: 0.6; cursor: default; }
+details.sync { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+details.sync summary { cursor: pointer; font-size: 0.85rem; font-weight: 500; }
+details.sync .fields { margin-top: 12px; }
+#syncStatus { margin: 12px 0 0; min-height: 1.2em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>ila fixed deposit calculator</h1>
+    <p class="sub">BHD deposits with ila Bank Bahrain. Enter your deposit, then edit the rate table below whenever ila changes its rates.</p>
+  </header>
+
+  <div class="grid">
+    <section class="panel" aria-labelledby="in-h">
+      <h2 id="in-h">Your deposit</h2>
+      <div class="fields">
+        <label for="amount">Amount (BHD)
+          <input id="amount" type="number" inputmode="decimal" min="0" step="10" value="5000">
+          <span class="hint" id="amountHint">Minimum BHD 500.</span>
+        </label>
+        <div class="row2">
+          <label for="date">Deposit date
+            <input id="date" type="date">
+          </label>
+          <label for="months">Months to maturity
+            <input id="months" type="number" inputmode="numeric" min="1" max="60" step="1" value="12">
+          </label>
+        </div>
+        <div class="row2">
+          <label for="tier">Card tier
+            <select id="tier">
+              <option value="classic">ila Classic</option>
+              <option value="premium">ila Premium</option>
+            </select>
+          </label>
+          <label for="payout">Interest paid
+            <select id="payout">
+              <option value="maturity">At maturity</option>
+              <option value="monthly">Monthly (1 year only)</option>
+            </select>
+          </label>
+        </div>
+        <label for="rate">Rate applied (% per year)
+          <input id="rate" type="number" inputmode="decimal" min="0" step="0.01">
+          <span class="hint" id="rateHint"></span>
+        </label>
+      </div>
+    </section>
+
+    <section class="panel result" aria-live="polite" aria-labelledby="out-h">
+      <h2 id="out-h">At maturity</h2>
+      <p class="big-label">Interest earned</p>
+      <p class="big"><span id="interest">0.000</span><small>BHD</small></p>
+      <dl>
+        <dt>Total returned</dt><dd id="total">0.000 BHD</dd>
+        <dt>Maturity date</dt><dd id="maturity">-</dd>
+        <dt>Term</dt><dd id="term">-</dd>
+        <dt id="payLabel">Payout</dt><dd id="payVal">At maturity</dd>
+      </dl>
+      <div class="notice" id="notice" hidden></div>
+    </section>
+  </div>
+
+  <section class="panel" aria-labelledby="rt-h">
+    <h2 id="rt-h">ila BHD rates (% per year)</h2>
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr><th scope="col">Tier</th><th scope="col">1 month</th><th scope="col">3 months</th><th scope="col">6 months</th><th scope="col">1 year, at maturity</th><th scope="col">1 year, monthly</th></tr>
+        </thead>
+        <tbody id="rateBody"></tbody>
+      </table>
+    </div>
+    <div class="tablefoot">
+      <p class="src">Prefilled from ilabank.com/FixedDeposit (effective December 2026). Rates can change, so check the ila app before you deposit. Edits are saved in this browser.</p>
+      <div class="btns">
+        <button type="button" id="syncBtn" class="primary">Update from ila</button>
+        <button type="button" id="reset">Reset to December 2026 rates</button>
+      </div>
+    </div>
+    <p class="hint" id="syncStatus" role="status"></p>
+    <details class="sync" id="syncBox">
+      <summary>GitHub connection for the update button</summary>
+      <div class="fields">
+        <div class="row2">
+          <label for="ghRepo">GitHub repo
+            <input id="ghRepo" type="text" placeholder="your-name/ila-fd" autocomplete="off" spellcheck="false">
+          </label>
+          <label for="ghBranch">Branch
+            <input id="ghBranch" type="text" value="main" autocomplete="off" spellcheck="false">
+          </label>
+        </div>
+        <label for="ghToken">GitHub token
+          <input id="ghToken" type="password" autocomplete="off" spellcheck="false">
+          <span class="hint">Fine-grained token for this one repo: Actions read and write, Contents read. It is stored only in this browser and sent only to api.github.com.</span>
+        </label>
+        <div class="btns"><button type="button" id="forget">Forget token</button></div>
+      </div>
+    </details>
+  </section>
+</div>
+
+<script>
+(function () {
+  var KEYS = ["1", "3", "6", "12", "12m"];
+  var DEFAULTS = {
+    classic: { "1": 5.00, "3": 5.20, "6": 5.25, "12": 5.30, "12m": 5.10 },
+    premium: { "1": 5.20, "3": 5.40, "6": 5.45, "12": 5.50, "12m": 5.35 }
+  };
+  var STORE = "ila-fd-rates-v1";
+  var TIERS = [["classic", "ila Classic"], ["premium", "ila Premium"]];
+  var rates = JSON.parse(JSON.stringify(DEFAULTS));
+  try {
+    var saved = JSON.parse(localStorage.getItem(STORE) || "null");
+    if (saved) TIERS.forEach(function (t) { KEYS.forEach(function (k) {
+      var v = saved[t[0]] && Number(saved[t[0]][k]);
+      if (isFinite(v) && v >= 0) rates[t[0]][k] = v;
+    }); });
+  } catch (e) {}
+  function persist() { try { localStorage.setItem(STORE, JSON.stringify(rates)); } catch (e) {} }
+
+  var $ = function (id) { return document.getElementById(id); };
+  var manual = false;
+
+  // default deposit date = today (local)
+  var now = new Date();
+  $("date").value = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
+
+  // rate table
+  var body = $("rateBody");
+  TIERS.forEach(function (t) {
+    var tr = document.createElement("tr");
+    var th = document.createElement("td"); th.textContent = t[1]; tr.appendChild(th);
+    KEYS.forEach(function (k) {
+      var td = document.createElement("td"); td.id = "cell-" + t[0] + "-" + k;
+      var inp = document.createElement("input");
+      inp.type = "number"; inp.step = "0.01"; inp.min = "0"; inp.inputMode = "decimal";
+      inp.id = "r-" + t[0] + "-" + k; inp.value = rates[t[0]][k].toFixed(2);
+      inp.setAttribute("aria-label", t[1] + " " + (k === "12m" ? "1 year monthly" : k === "12" ? "1 year at maturity" : k + (k === "1" ? " month" : " months")));
+      inp.addEventListener("input", function () {
+        var v = parseFloat(inp.value);
+        if (isFinite(v) && v >= 0) { rates[t[0]][k] = v; persist(); manual = false; update(); }
+      });
+      td.appendChild(inp); tr.appendChild(td);
+    });
+    body.appendChild(tr);
+  });
+
+  $("reset").addEventListener("click", function () {
+    rates = JSON.parse(JSON.stringify(DEFAULTS));
+    TIERS.forEach(function (t) { KEYS.forEach(function (k) { $("r-" + t[0] + "-" + k).value = rates[t[0]][k].toFixed(2); }); });
+    persist(); manual = false; update();
+  });
+
+  function fmt(n) { return n.toLocaleString("en-US", { minimumFractionDigits: 3, maximumFractionDigits: 3 }); }
+  function parseDate(s) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || "");
+    return m ? { y: +m[1], m: +m[2] - 1, d: +m[3] } : null;
+  }
+  function addMonths(p, n) {
+    var total = p.m + n, y = p.y + Math.floor(total / 12), m = ((total % 12) + 12) % 12;
+    var last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+    return new Date(Date.UTC(y, m, Math.min(p.d, last)));
+  }
+  var fmtDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+  function update() {
+    var amount = parseFloat($("amount").value);
+    var months = parseInt($("months").value, 10);
+    var tier = $("tier").value;
+    var payoutSel = $("payout");
+    var notice = $("notice"); notice.hidden = true;
+
+    // monthly payout exists only for the 1-year deposit
+    payoutSel.querySelector('option[value="monthly"]').disabled = months !== 12;
+    if (months !== 12 && payoutSel.value === "monthly") payoutSel.value = "maturity";
+    var monthly = payoutSel.value === "monthly";
+
+    // active rate cell + autofill
+    TIERS.forEach(function (t) { KEYS.forEach(function (k) { $("cell-" + t[0] + "-" + k).className = ""; }); });
+    var key = null;
+    if (months === 1 || months === 3 || months === 6) key = String(months);
+    else if (months === 12) key = monthly ? "12m" : "12";
+    var rateEl = $("rate"), hint = $("rateHint");
+    if (key && !manual) {
+      rateEl.value = rates[tier][key].toFixed(2);
+      hint.textContent = "From the rate table below."; hint.className = "hint";
+    } else if (key && manual) {
+      hint.textContent = "Manual rate. Change months, tier or the table to use table rates."; hint.className = "hint";
+    } else {
+      hint.textContent = "ila offers 1, 3, 6 and 12 months. Enter the rate you were quoted."; hint.className = "hint warn";
+    }
+    if (key && !manual) $("cell-" + tier + "-" + key).className = "active";
+
+    var rate = parseFloat(rateEl.value);
+    var start = parseDate($("date").value);
+    var ok = isFinite(amount) && amount > 0 && isFinite(months) && months > 0 && isFinite(rate) && rate >= 0 && start;
+
+    var ah = $("amountHint");
+    if (isFinite(amount) && amount > 0 && amount < 500) { ah.textContent = "Below ila's BHD 500 minimum."; ah.className = "hint warn"; }
+    else { ah.textContent = "Minimum BHD 500."; ah.className = "hint"; }
+
+    if (!ok) {
+      $("interest").textContent = "0.000"; $("total").textContent = "-"; $("maturity").textContent = "-"; $("term").textContent = "-";
+      $("payLabel").textContent = "Payout"; $("payVal").textContent = "-";
+      return;
+    }
+    var interest = amount * (rate / 100) * (months / 12);
+    var mat = addMonths(start, months);
+    var days = Math.round((mat - Date.UTC(start.y, start.m, start.d)) / 86400000);
+    $("interest").textContent = fmt(interest);
+    $("total").textContent = fmt(amount + interest) + " BHD";
+    $("maturity").textContent = fmtDate.format(mat);
+    $("term").textContent = months + (months === 1 ? " month" : " months") + " (" + days + " days)";
+    if (monthly) {
+      $("payLabel").textContent = "Monthly payout";
+      $("payVal").textContent = fmt(interest / 12) + " BHD x 12";
+      $("total").textContent = fmt(amount) + " BHD principal back";
+      notice.textContent = "Interest is paid out each month, so the total above is your principal returned at maturity.";
+      notice.hidden = false;
+    } else {
+      $("payLabel").textContent = "Interest paid"; $("payVal").textContent = "At maturity";
+    }
+  }
+
+  ["amount", "date", "months", "tier", "payout"].forEach(function (id) {
+    $(id).addEventListener("input", function () { if (id !== "amount" && id !== "date") manual = false; update(); });
+    $(id).addEventListener("change", function () { if (id !== "amount" && id !== "date") manual = false; update(); });
+  });
+  $("rate").addEventListener("input", function () { manual = true; update(); });
+
+  // --- Update from ila: runs the GitHub Action, then reads rates.json ---
+  var CFG_KEY = "ila-fd-sync-v1", SYNCED_KEY = "ila-fd-synced-v1", WORKFLOW = "update-rates.yml";
+  function validRates(r) {
+    return !!r && TIERS.every(function (t) {
+      return r[t[0]] && KEYS.every(function (k) { var v = r[t[0]][k]; return typeof v === "number" && v >= 0 && v <= 25; });
+    });
+  }
+  function applyRates(r) {
+    TIERS.forEach(function (t) { KEYS.forEach(function (k) {
+      rates[t[0]][k] = r[t[0]][k];
+      $("r-" + t[0] + "-" + k).value = r[t[0]][k].toFixed(2);
+    }); });
+    persist(); manual = false; update();
+  }
+  function remember(updated) { try { localStorage.setItem(SYNCED_KEY, updated); } catch (e) {} }
+  function setStatus(msg, warn) { var s = $("syncStatus"); s.textContent = msg; s.className = "hint" + (warn ? " warn" : ""); }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  var cfg = {};
+  try { cfg = JSON.parse(localStorage.getItem(CFG_KEY) || "{}") || {}; } catch (e) {}
+  $("ghRepo").value = cfg.repo || "";
+  $("ghBranch").value = cfg.branch || "main";
+  $("ghToken").value = cfg.token || "";
+  function readCfg() {
+    cfg = { repo: $("ghRepo").value.trim(), branch: $("ghBranch").value.trim() || "main", token: $("ghToken").value.trim() };
+    try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch (e) {}
+    return cfg;
+  }
+  ["ghRepo", "ghBranch", "ghToken"].forEach(function (id) { $(id).addEventListener("change", readCfg); });
+  $("forget").addEventListener("click", function () { $("ghToken").value = ""; readCfg(); setStatus("Token removed from this browser."); });
+
+  function gh(path, method, body, accept) {
+    var headers = { "Authorization": "Bearer " + cfg.token, "Accept": accept || "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" };
+    if (body) headers["Content-Type"] = "application/json";
+    return fetch("https://api.github.com/repos/" + cfg.repo + path, { method: method || "GET", body: body || undefined, headers: headers });
+  }
+
+  var busy = false;
+  async function runUpdate() {
+    if (busy) return;
+    readCfg();
+    if (!/^[\w.-]+\/[\w.-]+$/.test(cfg.repo) || !/^[\w./-]+$/.test(cfg.branch) || !cfg.token) {
+      $("syncBox").open = true;
+      setStatus("Enter your repo (owner/name), branch and token first.", true);
+      return;
+    }
+    busy = true; $("syncBtn").disabled = true;
+    try {
+      var since = Date.now() - 60000;
+      setStatus("Starting the update...");
+      var res = await gh("/actions/workflows/" + WORKFLOW + "/dispatches", "POST", JSON.stringify({ ref: cfg.branch }));
+      if (res.status !== 204) {
+        throw new Error(res.status === 404 ? "Repo or workflow not found. Check the repo name, branch and that the token can access it."
+          : res.status === 401 || res.status === 403 ? "GitHub rejected the token. It needs Actions read and write."
+          : "GitHub returned status " + res.status + ".");
+      }
+      setStatus("Reading rates from ila. This takes about a minute...");
+      var done = null;
+      for (var i = 0; i < 48 && !done; i++) {
+        await sleep(5000);
+        var rr = await gh("/actions/workflows/" + WORKFLOW + "/runs?event=workflow_dispatch&per_page=5");
+        if (!rr.ok) continue;
+        var data = await rr.json();
+        var run = (data.workflow_runs || []).filter(function (x) { return Date.parse(x.created_at) >= since; })[0];
+        if (run && run.status === "completed") done = run;
+      }
+      if (!done) throw new Error("The update is taking too long. Check the Actions tab on GitHub.");
+      if (done.conclusion !== "success") throw new Error("The update run failed, so your rates are unchanged. Details: " + done.html_url);
+      var fr = await gh("/contents/rates.json?ref=" + encodeURIComponent(cfg.branch), "GET", null, "application/vnd.github.raw+json");
+      if (!fr.ok) throw new Error("Could not read rates.json (status " + fr.status + ").");
+      var j = await fr.json();
+      if (!validRates(j.rates)) throw new Error("rates.json looks wrong, so your rates are unchanged.");
+      applyRates(j.rates); remember(j.updated);
+      setStatus("Updated. Rates as of " + j.updated + ".");
+    } catch (err) {
+      setStatus(err.message || "Something went wrong.", true);
+    } finally {
+      busy = false; $("syncBtn").disabled = false;
+    }
+  }
+  $("syncBtn").addEventListener("click", runUpdate);
+
+  // On load, use the rates.json published next to this page when it is newer than what this browser last saw.
+  fetch("rates.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    if (!j || !validRates(j.rates)) return;
+    var seen = null; try { seen = localStorage.getItem(SYNCED_KEY); } catch (e) {}
+    if (seen !== j.updated) { applyRates(j.rates); remember(j.updated); }
+    setStatus("Rates as of " + j.updated + ".");
+  }).catch(function () {});
+
+  update();
+})();
+</script>
+</body>
+</html>
